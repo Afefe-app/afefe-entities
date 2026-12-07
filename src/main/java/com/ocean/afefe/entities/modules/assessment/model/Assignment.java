@@ -44,6 +44,11 @@ public class Assignment extends BaseUUIDEntity {
 
     private Instant dueAt;
 
+    private Instant startAt;
+
+    @Column(columnDefinition = "TEXT")
+    private String documentUrl;
+
     @Column( nullable = false)
     private Double maxPoints;
 
