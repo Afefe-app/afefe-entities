@@ -37,21 +37,30 @@ public class JwtTokenManagerImpl implements JwtTokenManager {
 
     @Override
     public IdentityAuth generateToken(AppUser appUser, String emailAddress, String organizationId) {
-        String channel = appUser.getChannelName();
-        String algorithm = appUser.getEncryptionAlgorithm().name();
         String configuredTokenExpiry =
                 localParamStorage.getParamValueOrDefault(
                         JwtTokenKey.PLATFORM_USER_TOKEN_EXPIRY_IN_MIN,
                         configurationProperties.getAdminUserTokenExpirationInMin());
+        return generateToken(appUser, emailAddress, organizationId, Long.parseLong(configuredTokenExpiry));
+    }
+
+    @Override
+    public IdentityAuth generateToken(AppUser appUser, String emailAddress, String organizationId, long expiryMinutes) {
+        String channel = appUser.getChannelName();
+        String algorithm = appUser.getEncryptionAlgorithm().name();
+        long safeExpiry = expiryMinutes <= 0 ? 60L : expiryMinutes;
         String identity = String.join(StringValues.FORWARD_STROKE, channel, emailAddress);
         String encryptedSubject =
                 omnixEncryptionService.encryptWithKey(
                         algorithm, identity, configurationProperties.getSubjectEncryptionKey());
+        Instant issuedAt = Instant.now();
+        Instant expiresAt = issuedAt.plus(safeExpiry, ChronoUnit.MINUTES);
         Claims claims =
                 Jwts.claims()
                         .setAudience(channel)
                         .setId(encryptedSubject)
-                        .setIssuedAt(Date.from(Instant.now().plus(1, ChronoUnit.HOURS)))
+                        .setIssuedAt(Date.from(issuedAt))
+                        .setExpiration(Date.from(expiresAt))
                         .setIssuer(JWT_TOKEN_ISSUER)
                         .setSubject(organizationId);
 
@@ -60,28 +69,14 @@ public class JwtTokenManagerImpl implements JwtTokenManager {
                         .setClaims(claims)
                         .setSubject(claims.getSubject())
                         .setIssuer(JWT_TOKEN_ISSUER)
-                        .setIssuedAt(new Date(System.currentTimeMillis()))
-                        .setExpiration(
-                                Date.from(
-                                        Instant.now()
-                                                .plus(
-                                                        Long.parseLong(configuredTokenExpiry),
-                                                        ChronoUnit.MINUTES)
-                                                .plus(1, ChronoUnit.HOURS)))
+                        .setIssuedAt(Date.from(issuedAt))
+                        .setExpiration(Date.from(expiresAt))
                         .signWith(SignatureAlgorithm.HS256, configurationProperties.getJwtKey())
                         .compact();
         String tokenIssuedAt =
-                claims.getIssuedAt()
-                        .toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime()
-                        .toString();
+                issuedAt.atZone(ZoneId.systemDefault()).toLocalDateTime().toString();
         String tokenExpiredAt =
-                claims.getExpiration()
-                        .toInstant()
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDateTime()
-                        .toString();
+                expiresAt.atZone(ZoneId.systemDefault()).toLocalDateTime().toString();
         return IdentityAuth.builder()
                 .accessToken(accessToken)
                 .type(DEFAULT_TOKEN_TYPE)
