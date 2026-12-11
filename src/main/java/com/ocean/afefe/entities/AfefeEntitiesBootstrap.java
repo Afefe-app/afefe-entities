@@ -75,5 +75,6 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @EnableConfigurationProperties({
         SecurityPathsProps.class
 })
+
 public class AfefeEntitiesBootstrap {
 }
