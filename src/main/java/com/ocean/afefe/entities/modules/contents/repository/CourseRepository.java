@@ -25,6 +25,10 @@ public interface CourseRepository extends JpaRepository<Course, UUID>, QuerydslP
 
     Page<Course> findAllByOwnerInstructorId(UUID ownerInstructorId, Pageable pageable);
 
+    List<Course> findAllByOwnerInstructorAndOrgOrderByUpdatedAtDesc(Instructor ownerInstructor, Organization org);
+
+    long countByOwnerInstructorAndOrgAndStatus(Instructor ownerInstructor, Organization org, CourseStatus status);
+
     boolean existsByTitleHashAndOwnerInstructorAndOrg(String title, Instructor instructor, Organization organization);
 
     long countByOwnerInstructor(Instructor instructor);

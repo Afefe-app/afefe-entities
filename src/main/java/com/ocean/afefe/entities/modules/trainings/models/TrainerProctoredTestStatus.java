@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 public enum TrainerProctoredTestStatus implements Enumerable {
     DRAFT("Draft"),
     IN_REVIEW("In review"),
+    SCHEDULED("Scheduled"),
     PUBLISHED("Published");
 
     private final String description;

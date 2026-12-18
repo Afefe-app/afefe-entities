@@ -7,6 +7,8 @@ import io.jsonwebtoken.Claims;
 public interface JwtTokenManager {
     IdentityAuth generateToken(AppUser appUser, String emailAddress, String organizationId);
 
+    IdentityAuth generateToken(AppUser appUser, String emailAddress, String organizationId, long expiryMinutes);
+
     String extractPlatformUserEmail(AppUser appUser, String bearerToken);
 
     String extractOrganizationIdFromToken(AppUser appUser, String bearerToken);

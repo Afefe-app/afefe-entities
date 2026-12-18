@@ -79,4 +79,18 @@ public interface TrainingRepository extends JpaRepository<Training, UUID>, JpaSp
     List<Training> findByOrg_IdAndProgrammeIdAndIdNotOrderByUpdatedAtDesc(UUID orgId, String programmeId, UUID excludeId);
 
     long countByOrg_IdAndProgrammeId(UUID orgId, String programmeId);
+
+    /** Programme roots: no parent programme (top of hierarchy). */
+    List<Training> findAllByTrainerAndOrg_IdAndParentProgrammeIsNullOrderByTitleAsc(Trainer trainer, UUID orgId);
+
+    List<Training> findAllByTrainerAndOrg_IdAndStatusAndParentProgrammeIsNullOrderByTitleAsc(
+            Trainer trainer, UUID orgId, TrainingStatus status);
+
+    /** Delivery trainings under a programme row. */
+    List<Training> findByParentProgramme_IdAndOrg_IdOrderByUpdatedAtDesc(UUID parentProgrammeId, UUID orgId);
+
+    long countByParentProgramme_IdAndOrg_Id(UUID parentProgrammeId, UUID orgId);
+
+    boolean existsByParentProgramme_IdAndTrainerAndOrg_IdAndTitleIgnoreCase(
+            UUID parentProgrammeId, Trainer trainer, UUID orgId, String title);
 }
