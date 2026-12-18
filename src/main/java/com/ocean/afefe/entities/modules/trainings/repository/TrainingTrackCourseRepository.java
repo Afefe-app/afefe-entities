@@ -21,6 +21,10 @@ public interface TrainingTrackCourseRepository extends JpaRepository<TrainingTra
 
     long countByTrack_IdAndOrg_Id(UUID trackId, UUID orgId);
 
+    List<TrainingTrackCourse> findByCourse_IdAndOrg_IdOrderByPositionAsc(UUID courseId, UUID orgId);
+
+    long countByCourse_IdAndOrg_Id(UUID courseId, UUID orgId);
+
     @Query("""
             select ttc.track.id, count(ttc)
             from TrainingTrackCourse ttc
