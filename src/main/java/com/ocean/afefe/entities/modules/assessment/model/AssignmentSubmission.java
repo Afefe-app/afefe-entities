@@ -50,6 +50,8 @@ public class AssignmentSubmission extends BaseUUIDEntity {
 
     private Double score;
 
+    private String grade;
+
     @Column(columnDefinition = "TEXT")
     private String feedback;
 }

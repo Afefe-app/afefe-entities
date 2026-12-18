@@ -27,6 +27,8 @@ service TraineeTrainingServiceGrpc {
 
   rpc FetchMyEnrollments(FetchMyEnrollmentsRequest) returns (FetchMyEnrollmentsResponse);
   rpc FetchEnrollmentGrades(FetchEnrollmentGradesRequest) returns (FetchEnrollmentGradesResponse);
+  rpc FetchCourseAssignments(FetchCourseAssignmentsRequest) returns (FetchCourseAssignmentsResponse);
+  rpc SubmitCourseAssignment(SubmitCourseAssignmentRequest) returns (SubmitCourseAssignmentResponse);
 
   rpc SaveTrainingContentNote(SaveTrainingContentNoteRequest) returns (SaveTrainingContentNoteResponse);
   rpc UpdateTrainingContentNote(UpdateTrainingContentNoteRequest) returns (UpdateTrainingContentNoteResponse);
@@ -588,6 +590,51 @@ message FetchEnrollmentGradesResponse {
   string responseCode = 1;
   string responseMessage = 2;
   FetchEnrollmentGradesDataGrpc responseData = 3;
+}
+
+message CourseAssignmentRowDataGrpc {
+  string assignmentId = 1;
+  string title = 2;
+  string deadline = 3;
+  string status = 4;
+  string instructions = 5;
+  string documentName = 6;
+  string documentUrl = 7;
+}
+
+message FetchCourseAssignmentsDataGrpc {
+  repeated CourseAssignmentRowDataGrpc assignments = 1;
+}
+
+message FetchCourseAssignmentsRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+}
+
+message FetchCourseAssignmentsResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  FetchCourseAssignmentsDataGrpc responseData = 3;
+}
+
+message SubmitCourseAssignmentRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  string assignmentId = 3;
+  string documentUrl = 4;
+}
+
+message CourseAssignmentSubmissionDataGrpc {
+  string submissionId = 1;
+  string status = 2;
+  string documentUrl = 3;
+  string submittedAt = 4;
+}
+
+message SubmitCourseAssignmentResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  CourseAssignmentSubmissionDataGrpc responseData = 3;
 }
 
 message UpdateContentItemProgressRequest {
