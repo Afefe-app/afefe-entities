@@ -94,8 +94,17 @@ public class Training extends BaseUUIDEntity {
     @Builder.Default
     private boolean hasCertificate = true;
 
-    /** Optional external programme identifier from authoring UI */
+    /** Optional external programme identifier / business code from authoring UI */
     private String programmeId;
+
+    /**
+     * Hierarchy: when null this row is a Programme (top-level).
+     * When set, this row is a Training delivery under that parent Programme row.
+     * Tracks, trainers and candidates hang under the delivery Training, not the Programme.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_programme_id")
+    private Training parentProgramme;
 
     /** Delivery window start (Training Management create-training). */
     private LocalDate startDate;
