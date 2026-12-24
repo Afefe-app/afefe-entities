@@ -14,7 +14,16 @@ import java.util.UUID;
 @Repository
 public interface OrgRepository extends JpaRepository<Organization, UUID>, JpaSpecificationExecutor<Organization> {
 
-    Organization findFirstByRole(OrganizationRole role);
+    /**
+     * Oldest organization with the given role (by createdAt, then id), or null if there is none.
+     * Kept for existing callers; same result as {@link #findFirstByRoleOrderByCreatedAtAscIdAsc}.
+     */
+    default Organization findFirstByRole(OrganizationRole role) {
+        return findFirstByRoleOrderByCreatedAtAscIdAsc(role);
+    }
+
+    /** Oldest organization with the given role (by createdAt, then id), or null if there is none. */
+    Organization findFirstByRoleOrderByCreatedAtAscIdAsc(OrganizationRole role);
 
     Optional<Organization> findFirstByGuidIgnoreCaseAndRole(String guid, OrganizationRole role);
     long countByRole(OrganizationRole role);
