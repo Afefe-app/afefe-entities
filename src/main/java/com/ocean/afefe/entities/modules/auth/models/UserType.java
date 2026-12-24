@@ -16,6 +16,8 @@ public enum UserType implements Enumerable {
     PLATFORM_TRAINER("Trainer"),
     PLATFORM_TRAINEE("Trainee"),
     PLATFORM_ORGANISATION("Organisation"),
+
+    PLATFORM_DRIVER("Driver"),
     ;
     private final String description;
 
