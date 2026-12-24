@@ -99,9 +99,11 @@ public class CalendarEvent extends BaseUUIDEntity {
     private boolean attendanceRequiresLiveLocation = false;
 
     /** Optional venue latitude for geofence validation (physical sessions). */
+    @Column(precision = 9, scale = 6)
     private BigDecimal sessionLatitude;
 
     /** Optional venue longitude for geofence validation. */
+    @Column(precision = 9, scale = 6)
     private BigDecimal sessionLongitude;
 
     /** Geofence radius in meters when lat/lng set. */
