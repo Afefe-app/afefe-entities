@@ -55,8 +55,10 @@ public class TraineeOjtSessionLog extends BaseUUIDEntity {
     @Column(nullable = false)
     private boolean liveLocationUsed = false;
 
+    @Column(precision = 9, scale = 6)
     private BigDecimal submittedLatitude;
 
+    @Column(precision = 9, scale = 6)
     private BigDecimal submittedLongitude;
 
     @Column(columnDefinition = "TEXT")
