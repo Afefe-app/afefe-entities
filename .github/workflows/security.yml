@@ -4,4 +4,4 @@ permissions:
   contents: read
 jobs:
   security:
-    uses: samiah-py/Security-checks/.github/workflows/shared-scan.yml@main
+    uses: Afefe-app/Security-checks/.github/workflows/shared-scan.yml@main
