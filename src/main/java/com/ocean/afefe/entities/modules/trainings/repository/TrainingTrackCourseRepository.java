@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +33,15 @@ public interface TrainingTrackCourseRepository extends JpaRepository<TrainingTra
             group by ttc.track.id
             """)
     List<Object[]> countByTrackIds(@Param("orgId") UUID orgId, @Param("trackIds") List<UUID> trackIds);
+
+    @Query("""
+            select ttc from TrainingTrackCourse ttc
+            join fetch ttc.course
+            where ttc.org.id = :orgId and ttc.track.id in :trackIds
+            order by ttc.position asc, ttc.createdAt asc
+            """)
+    List<TrainingTrackCourse> findWithCourseByTrackIds(
+            @Param("orgId") UUID orgId, @Param("trackIds") Collection<UUID> trackIds);
 
     void deleteByTrack_IdAndCourse_IdAndOrg_Id(UUID trackId, UUID courseId, UUID orgId);
 }
