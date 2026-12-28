@@ -7,10 +7,12 @@ import com.ocean.afefe.entities.modules.contents.models.Course;
 import com.ocean.afefe.entities.modules.contents.models.Instructor;
 import com.ocean.afefe.entities.modules.enrollments.models.Enrollment;
 import com.ocean.afefe.entities.modules.enrollments.models.EnrollmentStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.querydsl.QuerydslPredicateExecutor;
 import org.springframework.data.repository.query.Param;
@@ -29,6 +31,13 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, UUID>,
     Optional<Enrollment> findByUserAndCourseAndStatus(User user, Course course, EnrollmentStatus status);
 
     Optional<Enrollment> findByUserAndCourse(User user, Course course);
+
+    List<Enrollment> findByUserAndCourse_IdIn(User user, Collection<UUID> courseIds);
+
+    /** Locks the row so concurrent progress updates for one enrollment run one after the other. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Enrollment e where e.id = :id")
+    Optional<Enrollment> findByIdForUpdate(@Param("id") UUID id);
 
     long countByCourse(Course course);
 

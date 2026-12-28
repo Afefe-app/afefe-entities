@@ -27,6 +27,17 @@ service TraineeTrainingServiceGrpc {
 
   rpc FetchMyEnrollments(FetchMyEnrollmentsRequest) returns (FetchMyEnrollmentsResponse);
   rpc FetchEnrollmentGrades(FetchEnrollmentGradesRequest) returns (FetchEnrollmentGradesResponse);
+  // My Trainings: every course on the track(s) the trainee is enrolled on.
+  rpc FetchMyCourses(FetchMyCoursesRequest) returns (FetchMyCoursesResponse);
+  // Opens a track course: creates the course enrollment that lesson progress hangs on, if missing.
+  rpc StartMyCourse(StartMyCourseRequest) returns (StartMyCourseResponse);
+  // A track course's content, in the month/week shape of the training curriculum.
+  rpc FetchMyCourseDetails(FetchMyCourseDetailsRequest) returns (FetchMyCourseDetailsResponse);
+  rpc UpdateCourseProgress(UpdateCourseProgressRequest) returns (UpdateCourseProgressResponse);
+  rpc FetchCourseQuiz(FetchCourseQuizRequest) returns (FetchCourseQuizResponse);
+  rpc StartCourseQuizAttempt(StartCourseQuizAttemptRequest) returns (StartCourseQuizAttemptResponse);
+  rpc SubmitCourseQuizAttempt(SubmitCourseQuizAttemptRequest) returns (SubmitCourseQuizAttemptResponse);
+  rpc FetchCourseQuizAttemptResult(FetchCourseQuizAttemptResultRequest) returns (FetchCourseQuizAttemptResultResponse);
   rpc FetchCourseAssignments(FetchCourseAssignmentsRequest) returns (FetchCourseAssignmentsResponse);
   rpc SubmitCourseAssignment(SubmitCourseAssignmentRequest) returns (SubmitCourseAssignmentResponse);
 
@@ -215,6 +226,7 @@ message TrainingEnrollmentSummaryDataGrpc {
   int32 progressPercent = 6;
   string currentMonthId = 7;
   optional int32 currentMonthPosition = 8;
+  string courseId = 9; // set when the row stands for one course on the track; empty for a training
 }
 
 message TrainingReviewDataGrpc {
@@ -590,6 +602,121 @@ message FetchEnrollmentGradesResponse {
   string responseCode = 1;
   string responseMessage = 2;
   FetchEnrollmentGradesDataGrpc responseData = 3;
+}
+
+message MyCourseDataGrpc {
+  string enrollmentId = 1; // training enrollment, used by the assignment calls
+  string trainingId = 2;
+  string courseId = 3;
+  string courseTitle = 4;
+  string coverImageUrl = 5;
+  string status = 6; // ENROLLED, IN_PROGRESS or COMPLETED for this course
+  int32 progressPercent = 7;
+}
+
+message FetchMyCoursesDataGrpc {
+  repeated MyCourseDataGrpc courses = 1;
+}
+
+message FetchMyCoursesRequest {
+}
+
+message FetchMyCoursesResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  FetchMyCoursesDataGrpc responseData = 3;
+}
+
+message StartMyCourseRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+}
+
+message StartMyCourseResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  MyCourseDataGrpc responseData = 3;
+}
+
+message FetchMyCourseDetailsRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+}
+
+// Module -> month, lesson -> week, lesson content -> content item, lesson file -> block.
+// Content mixing videos and other files comes as one item per video plus one for the rest.
+message FetchMyCourseDetailsResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  TrainingCurriculumDataGrpc responseData = 3;
+}
+
+message UpdateCourseProgressRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  repeated string blockIds = 3; // the files this progress is for
+  optional int32 lastPositionSeconds = 4;
+  optional bool markCompleted = 5;
+}
+
+message UpdateCourseProgressResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  MyCourseDataGrpc responseData = 3; // the course with its new status and percentage
+}
+
+message CourseQuizDataGrpc {
+  TraineeQuizOverviewDataGrpc overview = 1;
+  TraineeQuizForAttemptDataGrpc quiz = 2;
+}
+
+message FetchCourseQuizRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  string quizId = 3;
+}
+
+message FetchCourseQuizResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  CourseQuizDataGrpc responseData = 3;
+}
+
+message StartCourseQuizAttemptRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  string quizId = 3;
+}
+
+message StartCourseQuizAttemptResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  TraineeQuizAttemptDataGrpc responseData = 3;
+}
+
+message SubmitCourseQuizAttemptRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  string attemptId = 3;
+  repeated TraineeQuizAnswerItemGrpc answers = 4;
+}
+
+message SubmitCourseQuizAttemptResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  TraineeQuizAttemptDataGrpc responseData = 3;
+}
+
+message FetchCourseQuizAttemptResultRequest {
+  string enrollmentId = 1;
+  string courseId = 2;
+  string attemptId = 3;
+}
+
+message FetchCourseQuizAttemptResultResponse {
+  string responseCode = 1;
+  string responseMessage = 2;
+  TraineeQuizAttemptResultDataGrpc responseData = 3;
 }
 
 message CourseAssignmentRowDataGrpc {
