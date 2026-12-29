@@ -8,6 +8,7 @@ import com.ocean.afefe.entities.core.security.SecurityModule;
 import com.ocean.afefe.entities.domain.DomainModule;
 import com.ocean.afefe.entities.modules.calendar.CalendarModule;
 import com.ocean.afefe.entities.modules.contents.ContentModule;
+import com.ocean.afefe.entities.modules.meetings.MeetingsModule;
 import com.ocean.afefe.entities.modules.enrollments.EnrollmentModule;
 import com.ocean.afefe.entities.modules.payment.PaymentModule;
 import com.ocean.afefe.entities.modules.trainings.TrainingsModule;
@@ -27,6 +28,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         SecurityModule.class,
         ContentModule.class,
         CalendarModule.class,
+        MeetingsModule.class,
         EnrollmentModule.class,
         PaymentModule.class,
         TaxonomyModule.class,

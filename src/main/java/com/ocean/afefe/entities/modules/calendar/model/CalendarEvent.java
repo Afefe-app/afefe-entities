@@ -14,6 +14,7 @@ import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -66,6 +67,9 @@ public class CalendarEvent extends BaseUUIDEntity {
     @Builder.Default
     @Column(nullable = false)
     private boolean videoConferencing = false;
+
+    /** External meetings-platform id when {@link #videoConferencing} is enabled. */
+    private UUID meetingId;
 
     @Column(nullable = false)
     @Enumerated(value = EnumType.STRING)
