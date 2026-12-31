@@ -27,42 +27,59 @@ import java.util.UUID;
 @Slf4j
 public class MeetingsPlatformClient {
 
+    public static final String HEADER_CHANNEL_ID = "Channel-id";
+    public static final String HEADER_CHANNEL_SECRET = "Channel-secret";
+    public static final String DEFAULT_CHANNEL_VALUE = "Test";
+
     private final ObjectMapper objectMapper;
     private final MeetingsPlatformProperties properties;
 
-    public MeetingsPlatformDtos.MeetingData schedule(MeetingsPlatformDtos.ScheduleMeetingRequest request, String authorizationHeader) {
-        return post("/meetings", request, authorizationHeader, MeetingsPlatformDtos.MeetingData.class);
+    public record ForwardedHeaders(String authorization, String channelId, String channelSecret) {
+        public static ForwardedHeaders from(Map<String, String> requestHeaders) {
+            return new ForwardedHeaders(
+                    extractAuthorization(requestHeaders),
+                    extractHeader(requestHeaders, HEADER_CHANNEL_ID, DEFAULT_CHANNEL_VALUE),
+                    extractHeader(requestHeaders, HEADER_CHANNEL_SECRET, DEFAULT_CHANNEL_VALUE)
+            );
+        }
     }
 
-    public MeetingsPlatformDtos.MeetingData reschedule(UUID meetingId, MeetingsPlatformDtos.RescheduleMeetingRequest request, String authorizationHeader) {
-        return post("/meetings/" + meetingId + "/reschedule", request, authorizationHeader, MeetingsPlatformDtos.MeetingData.class);
+    public MeetingsPlatformDtos.MeetingData schedule(MeetingsPlatformDtos.ScheduleMeetingRequest request, ForwardedHeaders forwarded) {
+        return post("/meetings", request, forwarded, MeetingsPlatformDtos.MeetingData.class);
     }
 
-    public MeetingsPlatformDtos.MeetingData cancel(UUID meetingId, MeetingsPlatformDtos.CancelMeetingRequest request, String authorizationHeader) {
-        return post("/meetings/" + meetingId + "/cancel", request, authorizationHeader, MeetingsPlatformDtos.MeetingData.class);
+    public MeetingsPlatformDtos.MeetingData reschedule(UUID meetingId, MeetingsPlatformDtos.RescheduleMeetingRequest request, ForwardedHeaders forwarded) {
+        return post("/meetings/" + meetingId + "/reschedule", request, forwarded, MeetingsPlatformDtos.MeetingData.class);
     }
 
-    public MeetingsPlatformDtos.MeetingData end(UUID meetingId, String authorizationHeader) {
-        return post("/meetings/" + meetingId + "/end", null, authorizationHeader, MeetingsPlatformDtos.MeetingData.class);
+    public MeetingsPlatformDtos.MeetingData cancel(UUID meetingId, MeetingsPlatformDtos.CancelMeetingRequest request, ForwardedHeaders forwarded) {
+        return post("/meetings/" + meetingId + "/cancel", request, forwarded, MeetingsPlatformDtos.MeetingData.class);
     }
 
-    public MeetingsPlatformDtos.JoinData join(UUID meetingId, String authorizationHeader) {
-        return post("/meetings/" + meetingId + "/join", null, authorizationHeader, MeetingsPlatformDtos.JoinData.class);
+    public MeetingsPlatformDtos.MeetingData end(UUID meetingId, ForwardedHeaders forwarded) {
+        return post("/meetings/" + meetingId + "/end", null, forwarded, MeetingsPlatformDtos.MeetingData.class);
+    }
+
+    public MeetingsPlatformDtos.JoinData join(UUID meetingId, ForwardedHeaders forwarded) {
+        return post("/meetings/" + meetingId + "/join", null, forwarded, MeetingsPlatformDtos.JoinData.class);
     }
 
     public MeetingsPlatformDtos.RecordedData recordAttendance(
             UUID meetingId,
             MeetingsPlatformDtos.AttendanceEventRequest request,
-            String authorizationHeader
+            ForwardedHeaders forwarded
     ) {
-        return post("/meetings/" + meetingId + "/attendance/events", request, authorizationHeader, MeetingsPlatformDtos.RecordedData.class);
+        return post("/meetings/" + meetingId + "/attendance/events", request, forwarded, MeetingsPlatformDtos.RecordedData.class);
     }
 
-    private <T> T post(String path, Object body, String authorizationHeader, Class<T> type) {
+    private <T> T post(String path, Object body, ForwardedHeaders forwarded, Class<T> type) {
         try {
+            ForwardedHeaders headersIn = forwarded == null
+                    ? new ForwardedHeaders(null, DEFAULT_CHANNEL_VALUE, DEFAULT_CHANNEL_VALUE)
+                    : forwarded;
             try {
                 log.info("Request body: {}", objectMapper.writeValueAsString(body));
-                log.info("Authorization header is ::: {}", authorizationHeader);
+                log.info("Authorization header is ::: {}", headersIn.authorization());
             } catch (JsonProcessingException e) {
                 log.error("Unable to serialize request body for logging", e);
             }
@@ -70,9 +87,13 @@ public class MeetingsPlatformClient {
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
             headers.setAccept(java.util.List.of(MediaType.APPLICATION_JSON));
-            if (StringUtils.hasText(authorizationHeader)) {
-                headers.set(HttpHeaders.AUTHORIZATION, authorizationHeader);
+            if (StringUtils.hasText(headersIn.authorization())) {
+                headers.set(HttpHeaders.AUTHORIZATION, headersIn.authorization());
             }
+            headers.set(HEADER_CHANNEL_ID,
+                    StringUtils.hasText(headersIn.channelId()) ? headersIn.channelId() : DEFAULT_CHANNEL_VALUE);
+            headers.set(HEADER_CHANNEL_SECRET,
+                    StringUtils.hasText(headersIn.channelSecret()) ? headersIn.channelSecret() : DEFAULT_CHANNEL_VALUE);
             HttpEntity<?> entity = body == null ? new HttpEntity<>(headers) : new HttpEntity<>(body, headers);
             ResponseEntity<String> response = restTemplate().exchange(url, HttpMethod.POST, entity, String.class);
             JsonNode root = objectMapper.readTree(response.getBody());
@@ -88,21 +109,19 @@ public class MeetingsPlatformClient {
     }
 
     public static String extractAuthorization(Map<String, String> requestHeaders) {
-        if (requestHeaders == null || requestHeaders.isEmpty()) {
-            return null;
+        return extractHeader(requestHeaders, HttpHeaders.AUTHORIZATION, null);
+    }
+
+    public static String extractHeader(Map<String, String> requestHeaders, String headerName, String defaultValue) {
+        if (requestHeaders == null || requestHeaders.isEmpty() || !StringUtils.hasText(headerName)) {
+            return defaultValue;
         }
         for (Map.Entry<String, String> entry : requestHeaders.entrySet()) {
-            if (entry.getKey() != null && HttpHeaders.AUTHORIZATION.equalsIgnoreCase(entry.getKey())) {
+            if (entry.getKey() != null && headerName.equalsIgnoreCase(entry.getKey()) && StringUtils.hasText(entry.getValue())) {
                 return entry.getValue();
             }
         }
-        // Some extractors lower-case keys
-        String lower = requestHeaders.get("authorization");
-        if (StringUtils.hasText(lower)) {
-            return lower;
-        }
-        String upper = requestHeaders.get(HttpHeaders.AUTHORIZATION);
-        return StringUtils.hasText(upper) ? upper : null;
+        return defaultValue;
     }
 
     private RestTemplate restTemplate() {

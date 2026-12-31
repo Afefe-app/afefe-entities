@@ -49,7 +49,7 @@ public class CalendarVideoMeetingService {
         if (event.getMeetingId() != null) {
             return event;
         }
-        String auth = auth(ctx);
+        MeetingsPlatformClient.ForwardedHeaders headers = forwarded(ctx);
         List<MeetingsPlatformDtos.Invitee> invitees = buildInvitees(event, organization);
         MeetingsPlatformDtos.ScheduleMeetingRequest request = MeetingsPlatformDtos.ScheduleMeetingRequest.builder()
                 .title(event.getTitle())
@@ -63,7 +63,7 @@ public class CalendarVideoMeetingService {
                 .contextRefId(event.getId() == null ? null : event.getId().toString())
                 .invitees(invitees)
                 .build();
-        MeetingsPlatformDtos.MeetingData meeting = meetingsPlatformClient.schedule(request, auth);
+        MeetingsPlatformDtos.MeetingData meeting = meetingsPlatformClient.schedule(request, headers);
         if (meeting == null || meeting.getId() == null) {
             throw HttpUtil.getResolvedException(ResponseCode.FAILED_MODEL, "Meetings platform did not return a meeting id");
         }
@@ -81,7 +81,7 @@ public class CalendarVideoMeetingService {
         if (saved == null) {
             return null;
         }
-        String auth = auth(ctx);
+        MeetingsPlatformClient.ForwardedHeaders headers = forwarded(ctx);
         boolean isVideo = saved.isVideoConferencing();
         UUID previousMeetingId = beforeSnapshot == null ? null : beforeSnapshot.getMeetingId();
 
@@ -91,7 +91,7 @@ public class CalendarVideoMeetingService {
                 try {
                     meetingsPlatformClient.cancel(meetingId,
                             MeetingsPlatformDtos.CancelMeetingRequest.builder().reason("Video conferencing disabled").build(),
-                            auth);
+                            headers);
                 } catch (Exception ignored) {
                     // Keep calendar update successful even if remote cancel fails.
                 }
@@ -119,7 +119,7 @@ public class CalendarVideoMeetingService {
                             .scheduledEnd(toInstant(saved.getDate(), saved.getToTime(), saved.getTimeZone()))
                             .timeZone(zoneId(saved.getTimeZone()))
                             .build(),
-                    auth
+                    headers
             );
         }
         return saved;
@@ -135,7 +135,7 @@ public class CalendarVideoMeetingService {
                     MeetingsPlatformDtos.CancelMeetingRequest.builder()
                             .reason(StringUtils.hasText(reason) ? reason : "Calendar event cancelled")
                             .build(),
-                    auth(ctx)
+                    forwarded(ctx)
             );
         } catch (Exception ignored) {
             // Calendar cancel still succeeds.
@@ -150,7 +150,7 @@ public class CalendarVideoMeetingService {
         if (event != null && linked != null && event.getMeetingId() == null) {
             event.setMeetingId(linked.getMeetingId());
         }
-        return meetingsPlatformClient.join(linked.getMeetingId(), auth(ctx));
+        return meetingsPlatformClient.join(linked.getMeetingId(), forwarded(ctx));
     }
 
     public MeetingsPlatformDtos.RecordedData recordAttendance(CalendarEvent event, String type, RequestContextMeta ctx) {
@@ -165,7 +165,7 @@ public class CalendarVideoMeetingService {
         return meetingsPlatformClient.recordAttendance(
                 event.getMeetingId(),
                 MeetingsPlatformDtos.AttendanceEventRequest.builder().type(normalized).build(),
-                auth(ctx)
+                forwarded(ctx)
         );
     }
 
@@ -174,7 +174,7 @@ public class CalendarVideoMeetingService {
         if (event.getMeetingId() == null) {
             throw HttpUtil.getResolvedException(ResponseCode.FAILED_MODEL, "No meeting is linked to this session yet");
         }
-        return meetingsPlatformClient.end(event.getMeetingId(), auth(ctx));
+        return meetingsPlatformClient.end(event.getMeetingId(), forwarded(ctx));
     }
 
     private List<MeetingsPlatformDtos.Invitee> buildInvitees(CalendarEvent event, Organization organization) {
@@ -213,8 +213,8 @@ public class CalendarVideoMeetingService {
         }
     }
 
-    private static String auth(RequestContextMeta ctx) {
-        return ctx == null ? null : MeetingsPlatformClient.extractAuthorization(ctx.getRequestHeaders());
+    private static MeetingsPlatformClient.ForwardedHeaders forwarded(RequestContextMeta ctx) {
+        return MeetingsPlatformClient.ForwardedHeaders.from(ctx == null ? null : ctx.getRequestHeaders());
     }
 
     private static Instant toInstant(LocalDate date, LocalTime time, TimeZone timeZone) {
