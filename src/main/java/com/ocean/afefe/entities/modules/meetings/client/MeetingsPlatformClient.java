@@ -1,11 +1,13 @@
 package com.ocean.afefe.entities.modules.meetings.client;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ocean.afefe.entities.modules.meetings.MeetingsPlatformProperties;
 import com.tensorpoint.toolkit.tpointcore.commons.HttpUtil;
 import com.tensorpoint.toolkit.tpointcore.commons.ResponseCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -22,6 +24,7 @@ import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class MeetingsPlatformClient {
 
     private final ObjectMapper objectMapper;
@@ -57,6 +60,12 @@ public class MeetingsPlatformClient {
 
     private <T> T post(String path, Object body, String authorizationHeader, Class<T> type) {
         try {
+            try {
+                log.info("Request body: {}", objectMapper.writeValueAsString(body));
+                log.info("Authorization header is ::: {}", authorizationHeader);
+            } catch (JsonProcessingException e) {
+                log.error("Unable to serialize request body for logging", e);
+            }
             String url = trimTrailingSlash(properties.getBaseUrl()) + path;
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
