@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class MeetingsPlatformProperties {
 
     /** Base URL of the meetings platform (no trailing slash). */
-    private String baseUrl = "http://213.199.41.34:1016";
+    private String baseUrl = "https://meet-dev-api.afefe.com";
 
     private int connectTimeoutMs = 5_000;
 
